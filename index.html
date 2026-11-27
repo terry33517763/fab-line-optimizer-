@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>半導體廠內流水線「瓶頸與良率改善」模擬系統</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="page-header">
+    <div class="container header-flex">
+      <div>
+        <span class="badge">廠內製程改善專題｜生產流水線即時模擬</span>
+        <h1>半導體廠內流水線「瓶頸排程與良率改善」系統</h1>
+        <p class="subtitle">
+          模擬晶圓／封測廠生產線的塞車瓶頸、換線停機與異常報廢痛點，並即時比較導入自動化改善演算法前後的產出與成本差異。
+        </p>
+      </div>
+      <div class="header-actions">
+        <div class="line-switch">
+          <button type="button" class="btn-mode active" data-mode="osat">封測廠流水線（5站）</button>
+          <button type="button" class="btn-mode" data-mode="fab">晶圓廠流水線（5站）</button>
+        </div>
+        <div class="sim-controls">
+          <button type="button" id="btnToggleRun" class="btn-ctrl primary">暫停模擬</button>
+          <button type="button" id="btnReset" class="btn-ctrl">重新開始</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- 上方：即時流水線視覺化戰情圖 -->
+    <section class="panel pipeline-panel">
+      <div class="section-head">
+        <div>
+          <h2 id="pipelineTitle">一、即時生產流水線狀態（封裝測試產線）</h2>
+          <p class="section-desc">
+            觀察各工作站的排隊塞車數量（紅框＝瓶頸塞車）、良率燈號與產線稼動狀況。
+          </p>
+        </div>
+        <div class="clock-badge">
+          模擬運轉時間：<strong id="simClock">0 小時 00 分</strong>
+        </div>
+      </div>
+
+      <!-- 5 站流水線流程卡片 -->
+      <div class="pipeline-track" id="pipelineTrack"></div>
+
+      <!-- 圖例說明 -->
+      <div class="legend-row">
+        <span class="legend-item"><i class="dot normal"></i>正常運作</span>
+        <span class="legend-item"><i class="dot bottleneck"></i>排隊塞車（瓶頸紅燈）</span>
+        <span class="legend-item"><i class="dot defect"></i>良率異常警戒</span>
+        <span class="legend-item"><i class="dot setup"></i>換線調機等待中</span>
+      </div>
+    </section>
+
+    <!-- 下方左右兩欄：左側控制痛點與改善開關，右側看改善前後成效 -->
+    <div class="bottom-grid">
+      <!-- 左側：現場突發痛點 + 程式改善方案 -->
+      <section class="panel control-panel">
+        <h2>二、製造廠內痛點情境（測試壓力）</h2>
+        <p class="panel-note">可點選下方按鈕模擬現場常發生的流水線問題，觀察未改善與改善後的差異：</p>
+        <div class="fault-buttons">
+          <button type="button" id="btnFaultMachine" class="btn-fault">
+            模擬第 2 站機台故障（產能減半）
+          </button>
+          <button type="button" id="btnFaultYield" class="btn-fault">
+            模擬第 3 站製程異常（良率驟降）
+          </button>
+          <button type="button" id="btnFaultRush" class="btn-fault">
+            模擬急單插單（規格頻繁換線）
+          </button>
+        </div>
+
+        <h2 class="mt-20">三、開啟程式自動改善方案</h2>
+        <div class="opt-actions">
+          <button type="button" id="btnEnableAll" class="btn-optimize-all">
+            一鍵開啟全部三大改善演算法
+          </button>
+          <button type="button" id="btnDisableAll" class="btn-disable-all">
+            關閉全部改善（看原始痛點）
+          </button>
+        </div>
+
+        <div class="opt-list">
+          <label class="opt-card">
+            <input type="checkbox" id="optBottleneck" />
+            <div>
+              <strong>1. 動態瓶頸分流與備援機台調度</strong>
+              <p>自動偵測排隊達 3 批以上的塞車站點，即時啟用備援機台分流，消除前塞後空等。</p>
+            </div>
+          </label>
+
+          <label class="opt-card">
+            <input type="checkbox" id="optSetup" />
+            <div>
+              <strong>2. 智慧同規格合併排程（減少換線）</strong>
+              <p>在站前排隊區自動把相同規格（A/B/C）排在一起生產，減少機台停機重新調校時間。</p>
+            </div>
+          </label>
+
+          <label class="opt-card">
+            <input type="checkbox" id="optYieldGuard" />
+            <div>
+              <strong>3. 站內即時良率監控與提前攔截防呆</strong>
+              <p>每站完工立刻檢測，發現不良品當場隔離並自動校正機台，避免繼續浪費下游產能與材料。</p>
+            </div>
+          </label>
+        </div>
+      </section>
+
+      <!-- 右側：改善前 vs 改善後數據對比 + 戰情紀錄 -->
+      <section class="panel kpi-panel">
+        <h2>四、改善前 vs 改善後成效對比（同步對照）</h2>
+        <p class="panel-note">
+          系統在背景同步模擬「同一批訂單與故障條件下，未用程式改善的傳統產線」作為對照基準。
+        </p>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">良品累計產出（批）</span>
+            <div class="kpi-compare">
+              <span class="kpi-before" id="kpiBaseOutput">改善前：0</span>
+              <span class="kpi-after" id="kpiActiveOutput">目前：0</span>
+            </div>
+            <span class="kpi-delta" id="kpiDeltaOutput">尚未產生差異</span>
+          </div>
+
+          <div class="kpi-card">
+            <span class="kpi-label">目前總塞車積壓（在製品）</span>
+            <div class="kpi-compare">
+              <span class="kpi-before" id="kpiBaseWip">改善前：0 批</span>
+              <span class="kpi-after" id="kpiActiveWip">目前：0 批</span>
+            </div>
+            <span class="kpi-delta" id="kpiDeltaWip">積壓變化：0 批</span>
+          </div>
+
+          <div class="kpi-card">
+            <span class="kpi-label">平均產線稼動率</span>
+            <div class="kpi-compare">
+              <span class="kpi-before" id="kpiBaseUtil">改善前：0%</span>
+              <span class="kpi-after" id="kpiActiveUtil">目前：0%</span>
+            </div>
+            <span class="kpi-delta" id="kpiDeltaUtil">稼動率變化：+0%</span>
+          </div>
+
+          <div class="kpi-card">
+            <span class="kpi-label">報廢損失與攔截省下成本</span>
+            <div class="kpi-compare">
+              <span class="kpi-before" id="kpiBaseScrap">改善前損失：0 萬</span>
+              <span class="kpi-after" id="kpiActiveScrap">目前損失：0 萬</span>
+            </div>
+            <span class="kpi-delta" id="kpiSavedCost">已幫工廠省下：0 萬元</span>
+          </div>
+        </div>
+
+        <div class="log-box">
+          <h3>五、產線智慧系統即時運作紀錄</h3>
+          <ul id="eventLog" class="event-log"></ul>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="page-footer">
+    <div class="container">
+      半導體廠內流水線改善專題展示系統｜所有模擬數據皆供課堂教學與製程邏輯示範使用
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
